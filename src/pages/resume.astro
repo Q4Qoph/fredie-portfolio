@@ -1,0 +1,55 @@
+---
+import { existsSync } from "node:fs";
+import Base from "../layouts/Base.astro";
+import Experience from "../components/Experience.astro";
+import { profile } from "../data/profile";
+import { publicWork } from "../lib/content";
+const pdf = "/resume/fredie-nyandiek.pdf";
+const hasPdf = existsSync(`public${pdf}`);
+const work = await publicWork();
+---
+
+<Base
+  title="Résumé"
+  description="Fredie Nyandiek’s software engineering experience, selected work, skills and education."
+>
+  <h1>Résumé</h1>
+  <p class="lead">
+    {profile.name} · {profile.role} · {profile.location}
+  </p>
+  <p>
+    <a href={`mailto:${profile.email}`}>{profile.email}</a>
+  </p>
+  {hasPdf && (
+    <p class="screen-only">
+      <a href={pdf} download>
+        Download résumé (PDF)
+      </a>
+    </p>
+  )}
+  <section class="page-section">
+    <h2>Experience</h2>
+    <Experience />
+  </section>
+  <section>
+    <h2>Selected projects</h2>
+    <ul class="index">
+      {work.map(({ id, data }) => (
+        <li>
+          <h3>
+            <a href={`/work/${id}`}>{data.title}</a>
+          </h3>
+          <p>{data.description}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+  <section>
+    <h2>Technical skills</h2>
+    <p>{profile.skills.join(" · ")}</p>
+  </section>
+  <section>
+    <h2>Education</h2>
+    <p>{profile.education}</p>
+  </section>
+</Base>

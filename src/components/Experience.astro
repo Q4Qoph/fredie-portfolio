@@ -1,0 +1,13 @@
+---
+import { profile } from "../data/profile";
+---
+
+<ul class="index">
+  {profile.experience.map(({ name, work, dates, link }) => (
+    <li>
+      <h3>{link ? <a href={link}>{name}</a> : name}</h3>
+      <p>{work}</p>
+      {dates && <span class="meta">{dates}</span>}
+    </li>
+  ))}
+</ul>

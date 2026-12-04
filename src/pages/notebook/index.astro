@@ -1,0 +1,92 @@
+---
+import Base from "../../layouts/Base.astro";
+import { publicNotebook, formatDate } from "../../lib/content";
+const entries = await publicNotebook();
+const tags = [...new Set(entries.flatMap(({ data }) => data.tags))].sort();
+---
+
+<Base
+  title="Notebook"
+  description="Technical articles, notes and reflections by Fredie Nyandiek."
+>
+  <h1>Notebook</h1>
+  <p class="lead">
+    Articles, notes and reflections on building software and learning how it
+    works.
+  </p>
+  {entries.length === 0 ? (
+    <p class="muted">No entries have been published yet.</p>
+  ) : (
+    <>
+      <div class="filters" id="filters" hidden>
+        <label>
+          Publication type
+          <select id="type">
+            <option value="">All types</option>
+            {["Article", "Note", "Reflection"].map((type) => (
+              <option>{type}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Topic
+          <select id="topic">
+            <option value="">All topics</option>
+            {tags.map((tag) => (
+              <option>{tag}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p id="filter-status" role="status"></p>
+      <ul class="index">
+        {entries.map(({ id, data }) => (
+          <li
+            data-entry
+            data-type={data.type}
+            data-tags={JSON.stringify(data.tags)}
+          >
+            <p class="meta">
+              {data.type} ·{" "}
+              <time datetime={data.publishedAt!}>
+                {formatDate(data.publishedAt!)}
+              </time>
+            </p>
+            <h2>
+              <a href={`/notebook/${id}`}>{data.title}</a>
+            </h2>
+            <p>{data.description}</p>
+            {data.tags.length > 0 && (
+              <p class="meta">{data.tags.join(" · ")}</p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+</Base>
+<script>
+  const filters = document.querySelector<HTMLElement>("#filters");
+  const type = document.querySelector<HTMLSelectElement>("#type");
+  const topic = document.querySelector<HTMLSelectElement>("#topic");
+  const status = document.querySelector("#filter-status");
+  if (filters && type && topic && status) {
+    filters.hidden = false;
+    filters.addEventListener("change", () => {
+      let count = 0;
+      for (const item of document.querySelectorAll<HTMLElement>(
+        "[data-entry]",
+      )) {
+        item.hidden = Boolean(
+          (type.value && item.dataset.type !== type.value) ||
+          (topic.value &&
+            !JSON.parse(item.dataset.tags ?? "[]").includes(topic.value)),
+        );
+        if (!item.hidden) count++;
+      }
+      status.textContent = count
+        ? `${count} ${count === 1 ? "entry" : "entries"}`
+        : "No entries match these filters.";
+    });
+  }
+</script>

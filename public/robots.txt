@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://fredie.techover.pro/sitemap-index.xml

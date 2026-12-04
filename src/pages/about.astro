@@ -1,0 +1,46 @@
+---
+import Base from "../layouts/Base.astro";
+import Experience from "../components/Experience.astro";
+import { profile } from "../data/profile";
+---
+
+<Base
+  title="About"
+  description="Fredie Nyandiek’s engineering background, education and current interests."
+>
+  <h1>About</h1>
+  <p class="lead">
+    I’m a software engineer based in {profile.location}. I enjoy building
+    practical software and understanding what happens beneath the abstractions I
+    use every day.
+  </p>
+  <p>
+    My work spans frontend development, full-stack web applications, mobile apps
+    and business software. Through <a href={profile.business}>Techover</a>, I
+    work on independent products and client software.
+  </p>
+  <section class="page-section">
+    <h2>Experience</h2>
+    <Experience />
+  </section>
+  <section>
+    <h2>Education</h2>
+    <p>{profile.education}</p>
+  </section>
+  <section>
+    <h2>What I’m learning</h2>
+    <p>
+      {profile.exploring} I keep my current interests on the{" "}
+      <a href="/now">Now page</a>.
+    </p>
+  </section>
+  <section>
+    <h2>Find me</h2>
+    <div class="links">
+      <a href="/resume">Résumé</a>
+      <a href={profile.github}>GitHub</a>
+      <a href={profile.linkedin}>LinkedIn</a>
+      <a href={`mailto:${profile.email}`}>Email</a>
+    </div>
+  </section>
+</Base>

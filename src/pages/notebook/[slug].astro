@@ -1,0 +1,125 @@
+---
+import { render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import { publicNotebook, formatDate, readingTime } from "../../lib/content";
+export async function getStaticPaths() {
+  const entries = await publicNotebook();
+  return entries.map((entry, index) => ({
+    params: { slug: entry.id },
+    props: { entry, newer: entries[index - 1], older: entries[index + 1] },
+  }));
+}
+const { entry, newer, older } = Astro.props;
+const { data } = entry;
+const published = data.publishedAt!;
+const { Content, headings } = await render(entry);
+const toc = headings.filter(({ depth }) => depth === 2 || depth === 3);
+---
+
+<Base
+  title={data.title}
+  description={data.description}
+  article={{
+    headline: data.title,
+    description: data.description,
+    datePublished: published,
+    dateModified: data.updatedAt ?? published,
+  }}
+>
+  <a class="meta" href="/notebook">
+    ← Notebook
+  </a>
+  <article>
+    <p class="meta">
+      {data.type} · <time datetime={published}>{formatDate(published)}</time> ·{" "}
+      {readingTime(entry.body ?? "")} min read
+    </p>
+    <h1>{data.title}</h1>
+    <p class="lead">{data.description}</p>
+    {data.updatedAt && (
+      <p class="meta">
+        Updated{" "}
+        <time datetime={data.updatedAt}>{formatDate(data.updatedAt)}</time>
+      </p>
+    )}
+    {data.tags.length > 0 && <p class="meta">{data.tags.join(" · ")}</p>}
+    {toc.length >= 3 && (
+      <nav aria-label="Table of contents">
+        <h2>Contents</h2>
+        <ul>
+          {toc.map(({ slug, text, depth }) => (
+            <li class:list={{ subheading: depth === 3 }}>
+              <a href={`#${slug}`}>{text}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+    <div class="prose notebook-body">
+      <Content />
+    </div>
+    <p role="status" id="copy-status" class="meta"></p>
+  </article>
+  {(older || newer) && (
+    <nav class="links page-section" aria-label="Adjacent publications">
+      {older && (
+        <a href={`/notebook/${older.id}`} rel="prev">
+          Older: {older.data.title}
+        </a>
+      )}
+      {newer && (
+        <a href={`/notebook/${newer.id}`} rel="next">
+          Newer: {newer.data.title}
+        </a>
+      )}
+    </nav>
+  )}
+</Base>
+<script>
+  const status = document.querySelector("#copy-status");
+  for (const [index, pre] of [
+    ...document.querySelectorAll<HTMLElement>(".notebook-body pre"),
+  ].entries()) {
+    pre.tabIndex = 0;
+    pre.setAttribute("aria-label", `Code block ${index + 1}`);
+    if (!navigator.clipboard || !status) continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Copy code";
+    button.setAttribute("aria-label", `Copy code block ${index + 1}`);
+    const feedback = document.createElement("span");
+    feedback.setAttribute("role", "status");
+    feedback.className = "meta";
+    pre.before(button, " ", feedback);
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(
+          pre.querySelector("code")?.textContent ?? pre.textContent ?? "",
+        );
+        feedback.textContent = "Code copied.";
+      } catch {
+        feedback.textContent =
+          "Copy failed. Select the code to copy it manually.";
+      }
+    });
+  }
+  for (const heading of document.querySelectorAll(
+    ".notebook-body :is(h2,h3,h4)[id]",
+  )) {
+    const link = document.createElement("a");
+    link.href = `#${heading.id}`;
+    link.className = "heading-anchor";
+    link.textContent = " #";
+    link.setAttribute("aria-label", `Link to ${heading.textContent}`);
+    heading.append(link);
+  }
+  for (const table of document.querySelectorAll(".notebook-body table")) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "table-scroll";
+    wrapper.tabIndex = 0;
+    wrapper.setAttribute("role", "region");
+    wrapper.setAttribute("aria-label", "Scrollable table");
+    table.before(wrapper);
+    wrapper.append(table);
+  }
+</script>

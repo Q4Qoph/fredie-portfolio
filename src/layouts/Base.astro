@@ -1,0 +1,155 @@
+---
+import mono from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url";
+import serif from "@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url";
+import sans from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import "../styles/site.css";
+import { profile } from "../data/profile";
+interface Props {
+  title: string;
+  description: string;
+  article?: Record<string, unknown>;
+  is404?: boolean;
+}
+const { title, description, article, is404 } = Astro.props;
+const path =
+  Astro.url.pathname
+    .replace(/\/index\.html$/, "/")
+    .replace(/\.html$/, "")
+    .replace(/\/$/, "") || "/";
+const canonical = new URL(path, Astro.site).href;
+const pageTitle = path === "/" ? profile.name : `${title} · ${profile.name}`;
+const person = {
+  "@type": "Person",
+  name: profile.name,
+  jobTitle: profile.role,
+  url: Astro.site?.href,
+  sameAs: [profile.github, profile.linkedin],
+};
+const structured = JSON.stringify({
+  "@context": "https://schema.org",
+  ...(article ? { "@type": "Article", ...article, author: person } : person),
+}).replace(/</g, "\\u003c");
+const social = new URL("/social.png", Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {[sans, serif, mono].map((href) => (
+      <link
+        rel="preload"
+        href={href}
+        as="font"
+        type="font/woff2"
+        crossorigin="anonymous"
+      />
+    ))}
+    <script is:inline>
+      try {
+        const preference = localStorage.getItem("theme");
+        if (preference === "light" || preference === "dark")
+          document.documentElement.dataset.theme = preference;
+      } catch {
+        /* Storage may be unavailable. */
+      }
+    </script>
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    {is404 ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <link rel="canonical" href={canonical} />
+    )}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Fredie Nyandiek’s Notebook"
+      href="/rss.xml"
+    />
+    <meta property="og:type" content={article ? "article" : "website"} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={social} />
+    <meta
+      property="og:image:alt"
+      content="Fredie Nyandiek, software engineer in Mombasa, Kenya"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline type="application/ld+json" set:html={structured}></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    <header class="shell masthead">
+      <a
+        class="wordmark"
+        href="/"
+        aria-label="fn. Fredie Nyandiek home"
+        aria-current={path === "/" ? "page" : undefined}
+      >
+        fn.
+      </a>
+      <nav aria-label="Main navigation">
+        {[
+          ["Work", "/work"],
+          ["Notebook", "/notebook"],
+          ["About", "/about"],
+        ].map(([label, href]) => (
+          <a
+            href={href}
+            aria-current={
+              path === href
+                ? "page"
+                : path.startsWith(href + "/")
+                  ? "location"
+                  : undefined
+            }
+          >
+            {label}
+          </a>
+        ))}
+        <select id="theme" aria-label="Color theme" disabled>
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </nav>
+    </header>
+    <main class="shell main" id="main" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="shell footer">
+      <span>© {profile.name}</span>
+      <nav aria-label="Footer">
+        <a href="/now">Now</a>
+        <a href="/rss.xml">RSS</a>
+        <a href="/colophon">Colophon</a>
+        <a href={profile.business}>Techover</a>
+      </nav>
+    </footer>
+    <script>
+      const control = document.querySelector<HTMLSelectElement>("#theme");
+      if (control) {
+        control.value = document.documentElement.dataset.theme ?? "system";
+        control.disabled = false;
+        control.addEventListener("change", () => {
+          const preference = control.value;
+          if (preference === "system")
+            delete document.documentElement.dataset.theme;
+          else document.documentElement.dataset.theme = preference;
+          try {
+            if (preference === "system") localStorage.removeItem("theme");
+            else localStorage.setItem("theme", preference);
+          } catch {
+            /* Storage may be unavailable. */
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

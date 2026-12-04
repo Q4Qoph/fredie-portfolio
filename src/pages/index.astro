@@ -1,0 +1,85 @@
+---
+import Base from "../layouts/Base.astro";
+import { profile } from "../data/profile";
+import { publicWork, publicNotebook } from "../lib/content";
+const work = (await publicWork()).filter(({ data }) => data.featuredOrder);
+const notes = await publicNotebook();
+const featured = notes.filter(({ data }) => data.featured);
+const previews = (featured.length ? featured : notes).slice(0, 3);
+---
+
+<Base
+  title={profile.name}
+  description="Fredie Nyandiek, software engineer in Mombasa, Kenya. Selected projects and an engineering notebook."
+>
+  <div class="home">
+    <section>
+      <p class="eyebrow">Software engineer / {profile.location}</p>
+      <h1>{profile.name}.</h1>
+      <p class="lead">
+        I build software, explore ideas, and enjoy understanding how things
+        work.
+      </p>
+      <p class="muted">
+        I work in web development and build independent software through
+        Techover.
+      </p>
+      <div class="links">
+        <a href={profile.github}>GitHub</a>
+        <a href={profile.linkedin}>LinkedIn</a>
+        <a href="/resume">Résumé</a>
+        <a href={`mailto:${profile.email}`}>Email</a>
+      </div>
+    </section>
+    <section>
+      <div class="section-title">
+        <h2>Selected work</h2>
+        <a href="/work">View all work →</a>
+      </div>
+      <ol class="index">
+        {work.map(({ id, data }, index) => (
+          <li class="project">
+            <span class="meta" aria-hidden="true">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+            <div>
+              <h3>
+                <a href={`/work/${id}`}>{data.title}</a>
+              </h3>
+              <p class="muted">{data.description}</p>
+              <p class="meta">{data.kind ?? data.category}</p>
+            </div>
+            <span aria-hidden="true">→</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+    <section>
+      <div class="section-title">
+        <h2>From the notebook</h2>
+        <a href="/notebook">Open the notebook →</a>
+      </div>
+      {previews.length ? (
+        <ul class="index">
+          {previews.map(({ id, data }) => (
+            <li>
+              <span class="meta">{data.type}</span>
+              <h3>
+                <a href={`/notebook/${id}`}>{data.title}</a>
+              </h3>
+              <p>{data.description}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="muted">No entries have been published yet.</p>
+      )}
+    </section>
+    <section class="exploring">
+      <h2 class="eyebrow">Currently exploring</h2>
+      <p>
+        {profile.exploring} <a href="/now">What I’m doing now</a>
+      </p>
+    </section>
+  </div>
+</Base>

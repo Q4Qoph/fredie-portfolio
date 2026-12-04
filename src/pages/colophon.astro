@@ -1,0 +1,39 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="Colophon"
+  description="How Fredie Nyandiek’s personal site is designed, built and maintained."
+>
+  <div class="prose">
+    <h1>Colophon</h1>
+    <h2>Build and hosting</h2>
+    <p>
+      Astro builds static HTML from TypeScript data and validated Markdown
+      collections. Cloudflare Workers Static Assets is the intended hosting
+      platform. The build also produces the RSS feed and sitemap.
+    </p>
+    <h2>Typography and access</h2>
+    <p>
+      Source Serif 4 sets the headings, Inter handles body text and IBM Plex
+      Mono sets technical details. The paper and forest palette uses CSS custom
+      properties for light and dark modes. Pages use semantic landmarks, visible
+      focus and a skip link. Theme preferences are stored on the device.
+    </p>
+    <h2>Publishing</h2>
+    <p>
+      Projects and notebook entries are edited in Markdown, reviewed and
+      published through a fresh build. The Notebook is also available as an{" "}
+      <a href="/rss.xml">RSS feed</a>.
+    </p>
+    <h2>Design references</h2>
+    <p>
+      <a href="https://maye.pwafire.org/">Maye Edwin</a> informed the direct
+      introduction and reading archive.{" "}
+      <a href="https://maggieappleton.com/">Maggie Appleton</a> and{" "}
+      <a href="https://jvns.ca/">Julia Evans</a> informed the approach to
+      publishing what I learn.
+    </p>
+  </div>
+</Base>
