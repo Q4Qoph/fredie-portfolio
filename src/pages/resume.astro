@@ -1,5 +1,7 @@
 ---
 import { existsSync } from "node:fs";
+import EmailContact from "../components/EmailContact.astro";
+import NavigationIcon from "../components/NavigationIcon.astro";
 import Base from "../layouts/Base.astro";
 import Experience from "../components/Experience.astro";
 import { profile } from "../data/profile";
@@ -18,7 +20,7 @@ const work = (await publicWork()).filter(({ data }) => data.featuredOrder);
     {profile.name} · {profile.role} · {profile.location}
   </p>
   <p>
-    <a href={`mailto:${profile.email}`}>{profile.email}</a>
+    <EmailContact label={profile.email} />
   </p>
   {hasPdf && (
     <p class="screen-only">
@@ -36,10 +38,17 @@ const work = (await publicWork()).filter(({ data }) => data.featuredOrder);
     <ul class="index">
       {work.map(({ id, data }) => (
         <li>
-          <h3>
-            <a href={`/work/${id}`}>{data.title}</a>
-          </h3>
-          <p>{data.description}</p>
+          <a
+            class="navigation-row"
+            href={`/work/${id}`}
+            aria-labelledby={`resume-${id}`}
+          >
+            <div>
+              <h3 id={`resume-${id}`}>{data.title}</h3>
+              <p>{data.description}</p>
+            </div>
+            <NavigationIcon kind="row" />
+          </a>
         </li>
       ))}
     </ul>

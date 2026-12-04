@@ -1,4 +1,4 @@
-/* global document, localStorage */
+/* global document, localStorage, navigator, URL */
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -79,6 +79,10 @@ test("responsive routes and two theme preferences", async ({ page }) => {
   const theme = page.getByRole("button", { name: "Dark mode", exact: true });
   const moon = theme.locator('[data-theme-icon="dark"]');
   const sun = theme.locator('[data-theme-icon="light"]');
+  await expect(theme).toHaveAttribute("aria-pressed", "false");
+  await expect(sun).toHaveCSS("opacity", "1");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await page.emulateMedia({ colorScheme: "dark" });
   await expect(theme).toHaveAttribute("aria-pressed", "true");
   await expect(moon).toHaveCSS("opacity", "1");
   await expect(sun).toHaveCSS("opacity", "0");
@@ -99,6 +103,9 @@ test("responsive routes and two theme preferences", async ({ page }) => {
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
       .analyze();
   expect((await audit()).violations).toEqual([]);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
 
   await theme.focus();
   await page.keyboard.press("Space");
@@ -114,8 +121,10 @@ test("responsive routes and two theme preferences", async ({ page }) => {
   await expect(sun).toHaveCSS("opacity", "1");
   await expect(moon).toHaveCSS("opacity", "0");
   await page.evaluate(() => localStorage.setItem("theme", "system"));
+  await page.emulateMedia({ colorScheme: "light" });
   await page.reload();
-  await expect(theme).toHaveAttribute("aria-pressed", "true");
+  await expect(theme).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
   for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     if (width === 320 || width === 1440) {
@@ -140,5 +149,112 @@ test("responsive routes and two theme preferences", async ({ page }) => {
         path,
       ).toBeLessThanOrEqual(width);
     }
+  }
+});
+
+test("email copy, temporary Gmail shortcut and fallback", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 800 });
+  const email = "nyandiekfredie@gmail.com";
+  const copy = page.getByRole("button", { name: /^Copy email address:/ });
+  const gmail = page.getByRole("link", { name: "Open in Gmail" });
+  for (const path of ["/", "/resume"]) {
+    await page.goto(path);
+    await copy.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("status")).toHaveText("Email copied");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      email,
+    );
+    await expect(gmail).toHaveAttribute(
+      "href",
+      `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}`,
+    );
+    await expect(gmail).toHaveAttribute("target", "_blank");
+    await expect(page.locator(".notice")).toHaveCSS("animation-name", "none");
+    expect((await page.locator(".notice").boundingBox()).y).toBe(16);
+    const box = await gmail.boundingBox();
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    await expect(copy).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(gmail).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(gmail).toBeHidden();
+    await expect(copy).toBeFocused();
+  }
+  await copy.click();
+  await expect(gmail).toBeVisible();
+  const bar = page.locator(".countdown");
+  await expect(bar).toBeVisible();
+  expect(
+    await bar.evaluate(
+      (el) => el.getAnimations()[0]?.effect?.getTiming().duration,
+    ),
+  ).toBe(5000);
+  await expect(gmail).toBeHidden({ timeout: 6500 });
+
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: () => Promise.reject(new Error("Clipboard denied")) },
+    });
+  });
+  await page.reload();
+  await copy.click();
+  await expect(page.getByRole("status")).toHaveText(/Couldn’t copy/);
+  await expect(page.locator(".manual-address")).toHaveText(email);
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await expect(gmail).toBeHidden();
+
+  const noScript = await context
+    .browser()
+    .newContext({ javaScriptEnabled: false });
+  try {
+    const fallback = await noScript.newPage();
+    await fallback.goto(new URL("/resume", page.url()).href);
+    await expect(fallback.getByRole("link", { name: email })).toHaveAttribute(
+      "href",
+      `mailto:${email}`,
+    );
+  } finally {
+    await noScript.close();
+  }
+});
+
+test("homepage navigation icons and full project rows", async ({ page }) => {
+  for (const [width, colorScheme] of [
+    [320, "light"],
+    [1440, "dark"],
+  ]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await page.goto("/");
+    for (const label of ["View all work", "Open the notebook"]) {
+      await expect(
+        page.getByRole("link", { name: label, exact: true }).locator("svg"),
+      ).toBeVisible();
+    }
+    const konya = page.getByRole("link", { name: "Konya360", exact: true });
+    const zoe = page.getByRole("link", { name: "Zoe Bible", exact: true });
+    await expect(konya).toHaveCount(1);
+    await expect(zoe).toHaveCount(1);
+    await konya.focus();
+    await expect(konya.locator("svg")).toHaveCSS("transform", "none");
+    await page.keyboard.press("Tab");
+    await expect(zoe).toBeFocused();
+    await konya.locator("svg").click();
+    await expect(
+      page.getByRole("heading", { name: "Konya360", level: 1 }),
+    ).toBeVisible();
+    await page.goBack();
+    await zoe
+      .getByText("An offline-first mobile Bible reading experience.")
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Zoe Bible", level: 1 }),
+    ).toBeVisible();
   }
 });

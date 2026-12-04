@@ -1,6 +1,8 @@
 ---
 import { Image } from "astro:assets";
 import portrait from "../assets/fredie-portrait.webp";
+import EmailContact from "../components/EmailContact.astro";
+import NavigationIcon from "../components/NavigationIcon.astro";
 import Base from "../layouts/Base.astro";
 import { profile } from "../data/profile";
 import { publicWork, publicNotebook } from "../lib/content";
@@ -31,7 +33,7 @@ const previews = (featured.length ? featured : notes).slice(0, 3);
           <a href={profile.github}>GitHub</a>
           <a href={profile.linkedin}>LinkedIn</a>
           <a href="/resume">Résumé</a>
-          <a href={`mailto:${profile.email}`}>Email</a>
+          <EmailContact label="Email" />
         </div>
       </div>
       <Image
@@ -48,22 +50,29 @@ const previews = (featured.length ? featured : notes).slice(0, 3);
     <section>
       <div class="section-title">
         <h2>Selected work</h2>
-        <a href="/work">View all work →</a>
+        <a class="section-link icon-link" href="/work">
+          View all work
+          <NavigationIcon kind="next" />
+        </a>
       </div>
       <ol class="index">
         {work.map(({ id, data }, index) => (
-          <li class="project">
-            <span class="meta" aria-hidden="true">
-              {String(index + 1).padStart(2, "0")}
-            </span>
-            <div>
-              <h3>
-                <a href={`/work/${id}`}>{data.title}</a>
-              </h3>
-              <p class="muted">{data.description}</p>
-              <p class="meta">{data.kind ?? data.category}</p>
-            </div>
-            <span aria-hidden="true">→</span>
+          <li>
+            <a
+              class="project"
+              href={`/work/${id}`}
+              aria-labelledby={`work-${id}`}
+            >
+              <span class="meta" aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <div>
+                <h3 id={`work-${id}`}>{data.title}</h3>
+                <p class="muted">{data.description}</p>
+                <p class="meta">{data.kind ?? data.category}</p>
+              </div>
+              <NavigationIcon kind="row" />
+            </a>
           </li>
         ))}
       </ol>
@@ -71,7 +80,10 @@ const previews = (featured.length ? featured : notes).slice(0, 3);
     <section>
       <div class="section-title">
         <h2>From the notebook</h2>
-        <a href="/notebook">Open the notebook →</a>
+        <a class="section-link icon-link" href="/notebook">
+          Open the notebook
+          <NavigationIcon kind="next" />
+        </a>
       </div>
       {previews.length ? (
         <ul class="index">
@@ -99,6 +111,12 @@ const previews = (featured.length ? featured : notes).slice(0, 3);
 </Base>
 
 <style>
+  .index > li:has(.project) {
+    padding-block: 0;
+  }
+  .project {
+    padding-block: 16px;
+  }
   .intro {
     display: grid;
     gap: 20px 32px;

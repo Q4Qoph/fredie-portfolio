@@ -1,4 +1,5 @@
 ---
+import NavigationIcon from "../../components/NavigationIcon.astro";
 import Base from "../../layouts/Base.astro";
 import { publicNotebook, formatDate } from "../../lib/content";
 const entries = await publicNotebook();
@@ -46,19 +47,26 @@ const tags = [...new Set(entries.flatMap(({ data }) => data.tags))].sort();
             data-type={data.type}
             data-tags={JSON.stringify(data.tags)}
           >
-            <p class="meta">
-              {data.type} ·{" "}
-              <time datetime={data.publishedAt!}>
-                {formatDate(data.publishedAt!)}
-              </time>
-            </p>
-            <h2>
-              <a href={`/notebook/${id}`}>{data.title}</a>
-            </h2>
-            <p>{data.description}</p>
-            {data.tags.length > 0 && (
-              <p class="meta">{data.tags.join(" · ")}</p>
-            )}
+            <a
+              class="navigation-row"
+              href={`/notebook/${id}`}
+              aria-labelledby={`note-${id}`}
+            >
+              <div>
+                <p class="meta">
+                  {data.type} ·{" "}
+                  <time datetime={data.publishedAt!}>
+                    {formatDate(data.publishedAt!)}
+                  </time>
+                </p>
+                <h2 id={`note-${id}`}>{data.title}</h2>
+                <p>{data.description}</p>
+                {data.tags.length > 0 && (
+                  <p class="meta">{data.tags.join(" · ")}</p>
+                )}
+              </div>
+              <NavigationIcon kind="row" />
+            </a>
           </li>
         ))}
       </ul>

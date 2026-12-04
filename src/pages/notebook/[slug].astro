@@ -1,5 +1,6 @@
 ---
 import { render } from "astro:content";
+import NavigationIcon from "../../components/NavigationIcon.astro";
 import Base from "../../layouts/Base.astro";
 import { publicNotebook, formatDate, readingTime } from "../../lib/content";
 export async function getStaticPaths() {
@@ -26,8 +27,9 @@ const toc = headings.filter(({ depth }) => depth === 2 || depth === 3);
     dateModified: data.updatedAt ?? published,
   }}
 >
-  <a class="meta" href="/notebook">
-    ← Notebook
+  <a class="meta icon-link" href="/notebook">
+    <NavigationIcon kind="back" />
+    Notebook
   </a>
   <article>
     <p class="meta">
@@ -63,13 +65,14 @@ const toc = headings.filter(({ depth }) => depth === 2 || depth === 3);
   {(older || newer) && (
     <nav class="links page-section" aria-label="Adjacent publications">
       {older && (
-        <a href={`/notebook/${older.id}`} rel="prev">
+        <a href={`/notebook/${older.id}`} rel="prev" class="icon-link">
+          <NavigationIcon kind="back" />
           Older: {older.data.title}
         </a>
       )}
       {newer && (
-        <a href={`/notebook/${newer.id}`} rel="next">
-          Newer: {newer.data.title}
+        <a href={`/notebook/${newer.id}`} rel="next" class="icon-link">
+          Newer: {newer.data.title} <NavigationIcon kind="next" />
         </a>
       )}
     </nav>

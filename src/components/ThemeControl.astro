@@ -12,14 +12,7 @@ const choices = [
 ];
 ---
 
-<button
-  type="button"
-  id="theme-trigger"
-  aria-label="Dark mode"
-  aria-pressed="true"
-  title="Switch to light mode"
-  disabled
->
+<button type="button" id="theme-trigger" aria-label="Dark mode" disabled>
   {choices.map(({ value, icon }) => (
     <svg
       data-theme-icon={value}
@@ -57,12 +50,22 @@ const choices = [
     opacity: 1;
     transform: rotate(0) scale(1);
   }
-  :global(:root:not([data-theme="light"]))
+  :global(:root:not([data-theme="dark"]))
     #theme-trigger
-    [data-theme-icon="light"],
-  :global(:root[data-theme="light"]) #theme-trigger [data-theme-icon="dark"] {
+    [data-theme-icon="dark"],
+  :global(:root[data-theme="dark"]) #theme-trigger [data-theme-icon="light"] {
     opacity: 0;
     transform: rotate(-24deg) scale(0.72);
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme])) #theme-trigger [data-theme-icon="dark"] {
+      opacity: 1;
+      transform: none;
+    }
+    :global(:root:not([data-theme])) #theme-trigger [data-theme-icon="light"] {
+      opacity: 0;
+      transform: rotate(-24deg) scale(0.72);
+    }
   }
   @media (prefers-reduced-motion: no-preference) {
     #theme-trigger[data-interacted] svg {
@@ -76,15 +79,19 @@ const choices = [
   const trigger = document.querySelector<HTMLButtonElement>("#theme-trigger");
   if (trigger) {
     const root = document.documentElement;
+    const device = matchMedia("(prefers-color-scheme: dark)");
+    const darkEnabled = () =>
+      root.dataset.theme === "dark" || (!root.dataset.theme && device.matches);
     const sync = () => {
-      const isDark = root.dataset.theme !== "light";
+      const isDark = darkEnabled();
       trigger.setAttribute("aria-pressed", String(isDark));
       trigger.title = isDark ? "Switch to light mode" : "Switch to dark mode";
     };
     sync();
     trigger.disabled = false;
+    device.addEventListener("change", sync);
     trigger.addEventListener("click", () => {
-      const preference = root.dataset.theme === "light" ? "dark" : "light";
+      const preference = darkEnabled() ? "light" : "dark";
       trigger.dataset.interacted = "";
       root.dataset.theme = preference;
       sync();

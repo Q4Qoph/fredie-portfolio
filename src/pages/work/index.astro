@@ -1,5 +1,6 @@
 ---
 import { Image } from "astro:assets";
+import NavigationIcon from "../../components/NavigationIcon.astro";
 import Base from "../../layouts/Base.astro";
 import Experience from "../../components/Experience.astro";
 import { publicWork } from "../../lib/content";
@@ -25,31 +26,40 @@ const groups = [
           .filter(({ data }) => (data.category ?? "Other work") === group)
           .map(({ id, data }) => (
             <li>
-              <h3>
-                <a href={`/work/${id}`}>{data.title}</a>
-              </h3>
-              <p>{data.description}</p>
-              {(data.status || data.year || data.kind) && (
-                <p class="meta">
-                  {[data.kind, data.status, data.year]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              )}
-              {data.technologies.length > 0 && (
-                <p class="meta">{data.technologies.join(" · ")}</p>
-              )}
-              {data.image && (
-                <Image
-                  src={data.image.source}
-                  alt={data.image.alt}
-                  width={240}
-                />
-              )}
+              <a
+                class="navigation-row"
+                href={`/work/${id}`}
+                aria-labelledby={`work-${id}`}
+              >
+                <div>
+                  <h3 id={`work-${id}`}>{data.title}</h3>
+                  <p>{data.description}</p>
+                  {(data.status || data.year || data.kind) && (
+                    <p class="meta">
+                      {[data.kind, data.status, data.year]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  )}
+                  {data.technologies.length > 0 && (
+                    <p class="meta">{data.technologies.join(" · ")}</p>
+                  )}
+                  {data.image && (
+                    <Image
+                      src={data.image.source}
+                      alt={data.image.alt}
+                      width={240}
+                    />
+                  )}
+                </div>
+                <NavigationIcon kind="row" />
+              </a>
               {data.links.length > 0 && (
                 <div class="links">
                   {data.links.map(({ label, url }) => (
-                    <a href={url}>{label}</a>
+                    <a class="icon-link" href={url}>
+                      {label} <NavigationIcon kind="external" />
+                    </a>
                   ))}
                 </div>
               )}

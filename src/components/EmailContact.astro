@@ -1,0 +1,222 @@
+---
+import { profile } from "../data/profile";
+interface Props {
+  label: string;
+}
+const { label } = Astro.props;
+const email = profile.email;
+const gmail = new URL("https://mail.google.com/mail/");
+gmail.search = new URLSearchParams({
+  view: "cm",
+  fs: "1",
+  to: email,
+}).toString();
+---
+
+<email-contact>
+  <a class="fallback" href={`mailto:${email}`}>
+    {label}
+  </a>
+  <button
+    class="copy"
+    type="button"
+    aria-label={`Copy email address: ${label}`}
+    data-email={email}
+    hidden
+  >
+    {label}
+  </button>
+  <span class="announcement" role="status"></span>
+  <span class="notice screen-only" hidden>
+    <span class="copy-result"></span>
+    <span class="manual-address" hidden>
+      {email}
+    </span>
+    <span class="actions">
+      <a href={gmail.href} target="_blank" rel="noopener noreferrer">
+        Open in Gmail
+      </a>
+      <button class="close" type="button">
+        Dismiss
+      </button>
+    </span>
+    <span class="countdown-track" aria-hidden="true" hidden>
+      <span class="countdown"></span>
+    </span>
+  </span>
+</email-contact>
+
+<style>
+  .copy,
+  .close {
+    display: inline;
+    padding: 0;
+    min-height: 0;
+    border: 0;
+    background: transparent;
+    color: var(--forest);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+    cursor: pointer;
+  }
+  .copy:hover,
+  .close:hover {
+    color: var(--ink);
+  }
+  .announcement {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .notice {
+    position: fixed;
+    z-index: 5;
+    inset-inline-end: max(16px, env(safe-area-inset-right));
+    inset-block-start: max(16px, env(safe-area-inset-top));
+    display: grid;
+    gap: 4px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 12px 16px;
+    border: 1px solid var(--muted);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    font:
+      0.875rem/1.6 "Inter Variable",
+      system-ui,
+      sans-serif;
+  }
+  .actions {
+    display: flex;
+    gap: 4px 16px;
+    flex-wrap: wrap;
+  }
+  .actions > * {
+    padding-block: 2px;
+  }
+  .countdown-track {
+    height: 3px;
+    margin-top: 4px;
+    background: var(--line);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .countdown {
+    display: block;
+    height: 100%;
+    background: var(--forest);
+    transform-origin: left;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .notice {
+      animation: reveal 180ms ease-out both;
+    }
+    @keyframes reveal {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+    }
+  }
+  @media print {
+    .copy {
+      display: none;
+    }
+    .fallback[hidden] {
+      display: inline !important;
+    }
+  }
+</style>
+
+<script>
+  class EmailContact extends HTMLElement {
+    connectedCallback() {
+      const fallback = this.querySelector<HTMLAnchorElement>(".fallback");
+      const copy = this.querySelector<HTMLButtonElement>(".copy");
+      const announcement = this.querySelector(".announcement");
+      const notice = this.querySelector<HTMLElement>(".notice");
+      const result = this.querySelector(".copy-result");
+      const address = this.querySelector<HTMLElement>(".manual-address");
+      const close = this.querySelector<HTMLButtonElement>(".close");
+      const track = this.querySelector<HTMLElement>(".countdown-track");
+      const bar = this.querySelector<HTMLElement>(".countdown");
+      if (
+        !fallback ||
+        !copy ||
+        !announcement ||
+        !notice ||
+        !result ||
+        !address ||
+        !close ||
+        !track ||
+        !bar
+      )
+        return;
+      let countdown: Animation | undefined;
+      let failed = false;
+      let copying = false;
+      const dismiss = () => {
+        countdown?.cancel();
+        if (notice.contains(document.activeElement)) copy.focus();
+        notice.hidden = true;
+        announcement.textContent = "";
+      };
+      const syncCountdown = () => {
+        if (!countdown || notice.hidden || failed) return;
+        if (notice.matches(":hover, :focus-within")) countdown.pause();
+        else countdown.play();
+      };
+      fallback.hidden = true;
+      copy.hidden = false;
+      copy.addEventListener("click", async () => {
+        if (copying) return;
+        copying = true;
+        countdown?.cancel();
+        try {
+          await navigator.clipboard.writeText(copy.dataset.email ?? "");
+          failed = false;
+        } catch {
+          failed = true;
+        } finally {
+          copying = false;
+        }
+        const message = failed
+          ? "Couldn’t copy. You can copy the address below."
+          : "Email copied";
+        result.textContent = message;
+        address.hidden = !failed;
+        notice.hidden = false;
+        announcement.textContent = message;
+        track.hidden = failed;
+        if (!failed) {
+          const reducedMotion = matchMedia(
+            "(prefers-reduced-motion: reduce)",
+          ).matches;
+          countdown = bar.animate(
+            [{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }],
+            {
+              duration: 5000,
+              easing: reducedMotion ? "steps(5, end)" : "linear",
+            },
+          );
+          countdown.onfinish = dismiss;
+          syncCountdown();
+        }
+      });
+      notice.addEventListener("pointerenter", syncCountdown);
+      notice.addEventListener("pointerleave", syncCountdown);
+      notice.addEventListener("focusin", syncCountdown);
+      notice.addEventListener("focusout", () => queueMicrotask(syncCountdown));
+      close.addEventListener("click", dismiss);
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !notice.hidden) dismiss();
+      });
+    }
+  }
+  customElements.define("email-contact", EmailContact);
+</script>
