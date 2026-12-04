@@ -1,15 +1,6 @@
 :root {
-  color-scheme: light;
-  --paper: #f9f9f5;
-  --ink: #202821;
-  --muted: #626d64;
-  --forest: #426a52;
-  --line: #dddfd6;
-  --surface: #f0f1eb;
   --serif: "Source Serif 4 Variable", Georgia, serif;
   --mono: "IBM Plex Mono", monospace;
-}
-:root[data-theme="dark"] {
   color-scheme: dark;
   --paper: #191f1c;
   --ink: #e5e6de;
@@ -18,16 +9,14 @@
   --line: #39443d;
   --surface: #242d27;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    color-scheme: dark;
-    --paper: #191f1c;
-    --ink: #e5e6de;
-    --muted: #9da9a0;
-    --forest: #9cba9d;
-    --line: #39443d;
-    --surface: #242d27;
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --paper: #f9f9f5;
+  --ink: #202821;
+  --muted: #626d64;
+  --forest: #426a52;
+  --line: #dddfd6;
+  --surface: #f0f1eb;
 }
 * {
   box-sizing: border-box;
@@ -300,17 +289,10 @@ figcaption {
 .heading-anchor {
   font: 0.75em var(--mono);
 }
-:root[data-theme="dark"] .astro-code,
-:root[data-theme="dark"] .astro-code span {
+:root:not([data-theme="light"]) .astro-code,
+:root:not([data-theme="light"]) .astro-code span {
   color: var(--shiki-dark);
   background-color: var(--shiki-dark-bg);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .astro-code,
-  :root:not([data-theme]) .astro-code span {
-    color: var(--shiki-dark);
-    background-color: var(--shiki-dark-bg);
-  }
 }
 @font-face {
   font-family: "Inter Variable";

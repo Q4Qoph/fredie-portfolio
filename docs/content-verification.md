@@ -2,7 +2,11 @@
 
 Konya360 and Zoe Bible are approved for initial display with their supplied summaries and stacks. Confirm roles, release status, years, screenshots, links and outcome claims before adding them. Confirm Zoe Bible’s ownership category. Fleet Management, Africa Autopart, Simple DB and DukaLens AI are drafts. Verify commercial ownership, permission to show client work and the supplied Africa Autopart and Simple DB links before publishing.
 
-Confirm the Coltium and Techover dates and any formal titles. The homepage uses a crop of the DevFest photograph supplied and identified by Fredie. The legacy portfolio has a candidate CV awaiting owner approval. Confirm devices and tools before publishing Uses. Add a source link when the repository is public.
+The résumé download uses the final PDF supplied by Fredie. The HTML résumé, About, and Work use shared experience details from the CV. Coltium uses the confirmed Software Engineer title. The résumé and About pages include the full university attendance dates. Konya360 and Zoe Bible include contributions described in the CV.
+
+The homepage portrait comes from the supplied DevFest photograph. Confirm devices and tools before publishing Uses. Add a source link when the repository is public.
+
+Fredie confirmed the CV and its embedded links. Konastone Autos and Velora Doors appear as Techover commercial work, and Konya360 links to its product site. The client project pages describe what the linked sites do. The CV does not specify project-specific stacks or divide responsibilities by client.
 
 ## Editorial backlog
 

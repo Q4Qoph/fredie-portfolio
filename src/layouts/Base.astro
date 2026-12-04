@@ -1,4 +1,5 @@
 ---
+import ThemeControl from "../components/ThemeControl.astro";
 import mono from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url";
 import serif from "@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url";
 import sans from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
@@ -113,11 +114,7 @@ const social = new URL("/social.png", Astro.site).href;
             {label}
           </a>
         ))}
-        <select id="theme" aria-label="Color theme" disabled>
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
+        <ThemeControl />
       </nav>
     </header>
     <main class="shell main" id="main" tabindex="-1">
@@ -132,24 +129,5 @@ const social = new URL("/social.png", Astro.site).href;
         <a href={profile.business}>Techover</a>
       </nav>
     </footer>
-    <script>
-      const control = document.querySelector<HTMLSelectElement>("#theme");
-      if (control) {
-        control.value = document.documentElement.dataset.theme ?? "system";
-        control.disabled = false;
-        control.addEventListener("change", () => {
-          const preference = control.value;
-          if (preference === "system")
-            delete document.documentElement.dataset.theme;
-          else document.documentElement.dataset.theme = preference;
-          try {
-            if (preference === "system") localStorage.removeItem("theme");
-            else localStorage.setItem("theme", preference);
-          } catch {
-            /* Storage may be unavailable. */
-          }
-        });
-      }
-    </script>
   </body>
 </html>

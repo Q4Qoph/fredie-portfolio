@@ -6,7 +6,7 @@ import { profile } from "../data/profile";
 import { publicWork } from "../lib/content";
 const pdf = "/resume/fredie-nyandiek.pdf";
 const hasPdf = existsSync(`public${pdf}`);
-const work = await publicWork();
+const work = (await publicWork()).filter(({ data }) => data.featuredOrder);
 ---
 
 <Base

@@ -2,7 +2,6 @@
 import {
   cpSync,
   mkdtempSync,
-  mkdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -54,11 +53,7 @@ try {
       ].join("\n"),
     );
   }
-  mkdirSync(join(root, "public/resume"), { recursive: true });
-  writeFileSync(
-    join(root, "public/resume/fredie-nyandiek.pdf"),
-    "%PDF-1.4 fixture",
-  );
+  rmSync(join(root, "public/resume/fredie-nyandiek.pdf"), { force: true });
   execFileSync(resolve("node_modules/.bin/astro"), ["build"], {
     cwd: root,
     stdio: "inherit",
@@ -71,7 +66,7 @@ try {
   assert.match(artifact("notebook.html"), /data-type="Article"/);
   assert.match(artifact("rss.xml"), /\/notebook\/fixture-newer/);
   assert.match(artifact("sitemap-0.xml"), /\/notebook\/fixture-newer/);
-  assert.match(
+  assert.doesNotMatch(
     artifact("resume.html"),
     /href="\/resume\/fredie-nyandiek.pdf" download/,
   );

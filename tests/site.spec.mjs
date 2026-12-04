@@ -1,4 +1,4 @@
-/* global document */
+/* global document, localStorage */
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -27,9 +27,14 @@ test("public routes, links and metadata", async ({ page, request }) => {
       expect((await request.get(href)).ok(), href).toBeTruthy();
   }
   await page.goto("/resume");
-  await expect(
-    page.getByRole("link", { name: "Download résumé (PDF)" }),
-  ).toHaveCount(0);
+  const download = page.getByRole("link", { name: "Download résumé (PDF)" });
+  await expect(download).toBeVisible();
+  await expect(download).toHaveAttribute("href", "/resume/fredie-nyandiek.pdf");
+  await expect(download).toHaveAttribute("download", "");
+  const pdf = await request.get("/resume/fredie-nyandiek.pdf");
+  expect(pdf.ok()).toBeTruthy();
+  expect(pdf.headers()["content-type"]).toContain("application/pdf");
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
   expect((await page.goto("/unknown-page")).status()).toBe(404);
   await expect(
     page.getByRole("heading", { name: "Page not found" }),
@@ -62,8 +67,8 @@ test("only public entries are indexed", async ({ request }) => {
   expect(sitemap).not.toContain("/404");
 });
 
-test("responsive routes and three theme preferences", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+test("responsive routes and two theme preferences", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/");
   await page.keyboard.press("Tab");
   await expect(
@@ -71,26 +76,54 @@ test("responsive routes and three theme preferences", async ({ page }) => {
   ).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toBeFocused();
-  const theme = page.getByRole("combobox", { name: "Color theme" });
-  await expect(theme).toHaveValue("system");
+  const theme = page.getByRole("button", { name: "Dark mode", exact: true });
+  const moon = theme.locator('[data-theme-icon="dark"]');
+  const sun = theme.locator('[data-theme-icon="light"]');
+  await expect(theme).toHaveAttribute("aria-pressed", "true");
+  await expect(moon).toHaveCSS("opacity", "1");
+  await expect(sun).toHaveCSS("opacity", "0");
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
-  for (const preference of ["light", "dark"]) {
-    await theme.focus();
-    await page.keyboard.press(preference === "light" ? "Home" : "End");
-    if (preference === "light") await page.keyboard.press("ArrowDown");
-    await expect(theme).toHaveValue(preference);
-    await page.reload();
-    await expect(theme).toHaveValue(preference);
-    const { violations } = await new AxeBuilder({ page })
+
+  await theme.focus();
+  await page.keyboard.press("Enter");
+  await expect(theme).toBeFocused();
+  await expect(theme).toHaveAttribute("aria-pressed", "false");
+  await expect(sun).toHaveCSS("opacity", "1");
+  await expect(moon).toHaveCSS("opacity", "0");
+  await expect(sun).toHaveCSS("transition-duration", "0s");
+  await page.reload();
+  await expect(theme).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  const audit = () =>
+    new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
       .analyze();
-    expect(violations).toEqual([]);
-  }
-  await theme.selectOption("system");
-  await page.emulateMedia({ colorScheme: "light" });
-  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  expect((await audit()).violations).toEqual([]);
+
+  await theme.focus();
+  await page.keyboard.press("Space");
+  await expect(theme).toBeFocused();
+  await expect(theme).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  expect((await audit()).violations).toEqual([]);
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await theme.click();
+  await expect(sun).toHaveCSS("transition-duration", "0.18s, 0.18s");
+  await expect(sun).toHaveCSS("opacity", "1");
+  await expect(moon).toHaveCSS("opacity", "0");
+  await page.evaluate(() => localStorage.setItem("theme", "system"));
+  await page.reload();
+  await expect(theme).toHaveAttribute("aria-pressed", "true");
   for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
+    if (width === 320 || width === 1440) {
+      await page.goto("/");
+      const before = await theme.boundingBox();
+      await theme.click();
+      expect(await theme.boundingBox()).toEqual(before);
+    }
     for (const path of [
       "/",
       "/work",
