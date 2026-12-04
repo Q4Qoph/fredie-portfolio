@@ -1,4 +1,6 @@
 ---
+import { Image } from "astro:assets";
+import portrait from "../assets/fredie-portrait.webp";
 import Base from "../layouts/Base.astro";
 import { profile } from "../data/profile";
 import { publicWork, publicNotebook } from "../lib/content";
@@ -13,23 +15,35 @@ const previews = (featured.length ? featured : notes).slice(0, 3);
   description="Fredie Nyandiek, software engineer in Mombasa, Kenya. Selected projects and an engineering notebook."
 >
   <div class="home">
-    <section>
-      <p class="eyebrow">Software engineer / {profile.location}</p>
-      <h1>{profile.name}.</h1>
-      <p class="lead">
-        I build software, explore ideas, and enjoy understanding how things
-        work.
-      </p>
-      <p class="muted">
-        I work in web development and build independent software through
-        Techover.
-      </p>
-      <div class="links">
-        <a href={profile.github}>GitHub</a>
-        <a href={profile.linkedin}>LinkedIn</a>
-        <a href="/resume">Résumé</a>
-        <a href={`mailto:${profile.email}`}>Email</a>
+    <section class="intro">
+      <div>
+        <p class="eyebrow">Software engineer / {profile.location}</p>
+        <h1>{profile.name}.</h1>
+        <p class="lead">
+          I build software, explore ideas, and enjoy understanding how things
+          work.
+        </p>
+        <p class="muted">
+          I work in web development and build independent software through
+          Techover.
+        </p>
+        <div class="links">
+          <a href={profile.github}>GitHub</a>
+          <a href={profile.linkedin}>LinkedIn</a>
+          <a href="/resume">Résumé</a>
+          <a href={`mailto:${profile.email}`}>Email</a>
+        </div>
       </div>
+      <Image
+        class="portrait"
+        src={portrait}
+        alt="Fredie Nyandiek smiling"
+        width={128}
+        height={160}
+        widths={[128, 256, 384]}
+        sizes="(min-width: 600px) 128px, 96px"
+        loading="eager"
+      />
     </section>
     <section>
       <div class="section-title">
@@ -83,3 +97,25 @@ const previews = (featured.length ? featured : notes).slice(0, 3);
     </section>
   </div>
 </Base>
+
+<style>
+  .intro {
+    display: grid;
+    gap: 20px 32px;
+    align-items: start;
+  }
+  .portrait {
+    width: 96px;
+    height: auto;
+    border-radius: 6px;
+  }
+  @media (min-width: 600px) {
+    .intro {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .portrait {
+      width: 128px;
+      margin-top: 10px;
+    }
+  }
+</style>
